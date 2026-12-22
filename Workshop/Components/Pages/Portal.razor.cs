@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.JSInterop;
 using MinistryLab.Data;
+using MinistryLab.Services;
 using MinistryLab.Models;
 using System.ComponentModel.DataAnnotations;
 
@@ -20,7 +22,10 @@ public partial class Portal : IDisposable
     Workspace? data;
     // Blazor supplies this value from the role segment of the workspace URL.
     [Parameter] public string Role { get; set; } = "";
+    [Parameter] public int DepartmentId { get; set; }
     [Inject] ILogger<Portal> Logger { get; set; } = null!;
+    [Inject] IUserAccessService UserAccess { get; set; } = null!;
+    [Inject] AuthenticationStateProvider AuthenticationStateProvider { get; set; } = null!;
     Viewer participant = null!;
     Viewer User => data!.User;
     bool Employee => User.Role == "Employee";
@@ -55,16 +60,19 @@ public partial class Portal : IDisposable
     List<Ticket> Tickets => data!.Tickets.Where(t => Lines.Any(b => b.Id == t.BudgetId)).ToList();
     List<Payment> Payments => data!.Payments.Where(t => Lines.Any(b => b.Id == t.BudgetId)).ToList();
     Ticket? Selected => data!.Tickets.Find(t => t.Id == id);
-    // Restore the browser language and resolve the simulated participant before loading the first dashboard.
+    // Restore the browser language and resolve the authenticated user's selected role assignment.
     protected override async Task OnInitializedAsync()
     {
         Arabic = await JS.InvokeAsync<bool>("isArabic");
-        if (SampleData.ForRole(Role) is not { } viewer)
+        var authentication = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        participant = (await UserAccess.GetAssignmentsAsync(authentication.User))
+            .FirstOrDefault(viewer => viewer.Role.Equals(Role, StringComparison.OrdinalIgnoreCase)
+                && viewer.DepartmentId == DepartmentId)!;
+        if (participant is null)
         {
             Navigation.NavigateTo("/", forceLoad: true);
             return;
         }
-        participant = viewer;
         Ledger.AllocationsChanged += OnAllocationsChanged;
         await Refresh();
         year = data!.Lines.First().Year;

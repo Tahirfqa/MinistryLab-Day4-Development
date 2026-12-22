@@ -1,0 +1,28 @@
+@page
+@model MinistryLab.Pages.Account.LogoutModel
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign out · MinistryLab</title>
+    <link rel="stylesheet" href="/lab.css" />
+    <link rel="stylesheet" href="/auth.css" />
+</head>
+<body>
+    <main class="account-page">
+        <section class="account-card">
+            <a class="account-brand" href="/">MinistryLab · Budget &amp; Expenditure</a>
+            <h1>Sign out</h1>
+            <p>Are you sure you want to sign out?</p>
+            <form method="post">
+                <button class="primary" type="submit">Sign out</button>
+                <a class="secondary" href="/">Cancel</a>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

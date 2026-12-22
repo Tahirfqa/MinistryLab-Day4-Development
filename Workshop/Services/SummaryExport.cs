@@ -1,4 +1,4 @@
-using MinistryLab.Data;
+using System.Security.Claims;
 using MinistryLab.Models;
 namespace MinistryLab.Services;
 
@@ -6,10 +6,27 @@ namespace MinistryLab.Services;
 public static class SummaryExport
 {
     /// <summary>Read the year and department from the download URL. Department zero includes all departments.</summary>
-    public static async Task<IResult> Download(int year, int department, ILedger ledger)
+    public static async Task<IResult> Download(
+        int year,
+        int department,
+        ClaimsPrincipal principal,
+        IUserAccessService access,
+        ILedger ledger)
     {
-        var data = await ledger.Read(SampleData.Finance);
-        var rows = data.Lines.Where(b => b.Year == year && (department == 0 || b.DepartmentId == department)).ToList();
+        var assignments = await access.GetAssignmentsAsync(principal);
+        if (assignments.Count == 0)
+            return Results.Forbid();
+
+        var workspaces = await Task.WhenAll(assignments.Select(ledger.Read));
+        var accessibleLines = workspaces.SelectMany(workspace => workspace.Lines)
+            .DistinctBy(line => line.Id)
+            .ToList();
+        if (department != 0 && !accessibleLines.Any(line => line.DepartmentId == department))
+            return Results.Forbid();
+
+        var rows = accessibleLines
+            .Where(balance => balance.Year == year && (department == 0 || balance.DepartmentId == department))
+            .ToList();
         // Use invariant numeric formatting so decimal separators do not depend on the computer language.
         string Row(string name, Balance b) => FormattableString.Invariant(
             $"\"{name}\",{year},{b.Allocated:F2},{b.Actual:F2},{b.Committed:F2},{b.Available:F2},{b.Pending:F2},{b.Utilization}");

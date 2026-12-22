@@ -3,8 +3,10 @@
 	Creates and populates the proposed schema in the existing database below.
 
 	This script does not create, alter, or delete any database. It expects the target
-	database to exist and not already contain these tables. Demo users and identity
-	subjects are fictional placeholders; replace them before connecting real identities.
+	database to exist and not already contain these tables. Seeded users and their
+	fictional identity subjects are historical workshop records, not sign-in accounts.
+	ASP.NET Core Identity adds its own tables through the application migration and
+	leaves these existing financial and audit records unchanged.
 */
 
 IF DB_ID(N'MinistryLab_Day4_DB') IS NULL

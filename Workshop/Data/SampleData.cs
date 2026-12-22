@@ -2,30 +2,17 @@ using MinistryLab.Models;
 
 namespace MinistryLab.Data;
 
-/// <summary>Defines the three selectable participants and builds the fictional records for a new workshop session.</summary>
+/// <summary>Builds fictional historical budget and audit records for an empty workshop database.</summary>
 public static class SampleData
 {
-    public static readonly Viewer Employee = new("Maya Nouri", 1, "Training Services", "Employee");
-    public static readonly Viewer Approver = new("Sami Mansour", 1, "Training Services", "Approver");
-    public static readonly Viewer Finance = new("Leila Rahim", 2, "Finance", "Finance");
-
-    /// <summary>Map a role from the workspace URL to a known participant. Unknown roles return null.</summary>
-    public static Viewer? ForRole(string role) => role switch
-    {
-        "Employee" => Employee,
-        "Approver" => Approver,
-        "Finance" => Finance,
-        _ => null
-    };
-
     // Build department budgets, transactions and requests in a predictable order.
     internal static void Populate(WorkshopStore store)
     {
         // The same index selects a department, its staff, its allocation and its spending rate.
         string[] departments = ["Training Services", "Finance", "Information Technology",
             "Human Resources", "Administration", "Support Services"];
-        string[] employees = [Employee.Name, "Nadia Saleh", "Omar Hadi", "Zara Karim", "Rami Faris", "Lina Noor"];
-        string[] managers = [Approver.Name, "Ali Zaki", "Rana Amer", "Adam Hamad", "Marwa Salim", "Tariq Bashir"];
+        string[] employees = ["Maya Nouri", "Nadia Saleh", "Omar Hadi", "Zara Karim", "Rami Faris", "Lina Noor"];
+        string[] managers = ["Sami Mansour", "Ali Zaki", "Rana Amer", "Adam Hamad", "Marwa Salim", "Tariq Bashir"];
         decimal[] allocations = [100000, 280000, 460000, 180000, 220000, 160000];
         decimal[] spendingRates = [.65m, .42m, .58m, .37m, .71m, .49m];
         string[] items = ["Equipment rental", "Annual service plan", "Workshop logistics", "Office supplies", "Software renewal"];

@@ -1,6 +1,7 @@
-@* The root page offers simulated participants. Each link opens a workspace with the role in its URL. *@
 @page "/"
 @inherits Localized
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject IUserAccessService UserAccess
 
 <div class="login">
     <section class="intro">
@@ -10,7 +11,7 @@
             <h1>@(Arabic?"الموازنة":"Budget &")<br/>@(Arabic?"والمصروفات":"Expenditure")</h1>
             <p>@T("Plan departmental budgets, review requests and track spending in one place.")</p>
         </div>
-        <div class="training"><i class="fa-solid fa-flask"></i> @T("Fictional training environment")</div>
+        <div class="training"><i class="fa-solid fa-shield-halved"></i> @T("Secure departmental access")</div>
     </section>
     <main>
         <button class="language" onclick="setArabic(!isArabic(),true)">
@@ -18,21 +19,54 @@
         </button>
         <div class="sign">
             <small>MINISTRYLAB WORKSHOP · DAY 4</small>
-            <h2>@T("Choose a role")</h2>
-            <p>@T("Select a fictional participant to explore their workspace.")</p>
-            @* Use the same sample profiles here and in the ledger so the displayed names and departments match. *@
-            @foreach (var person in new[] { SampleData.Employee, SampleData.Approver, SampleData.Finance })
+            @if (!authenticated)
             {
-                var icon = person.Role switch { "Employee"=>"user", "Approver"=>"clipboard-check", _=>"chart-pie" };
-                <a class="role" href="/workspace/@person.Role" data-enhance-nav="false">
-                    <i class="fa-solid fa-@icon"></i>
-                    <span>@T(person.Role=="Finance"?"Finance Officer":person.Role)
-                        <em>@person.Name · @T(person.Department)</em>
-                    </span>
-                    <i class="fa-solid fa-chevron-right"></i>
-                </a>
+                <h2>@T("Sign in")</h2>
+                <p>@T("Sign in with your assigned account to continue.")</p>
+                <a class="primary sign-in-link" href="/Account/Login">@T("Sign in")</a>
             }
-            <p class="simulation">@T("Training simulation only. Anyone can switch roles. No authentication or access control is provided.")</p>
+            else
+            {
+                <h2>@T("Your workspaces")</h2>
+                <p>@T("Select a role and department assigned to your account.")</p>
+                @foreach (var assignment in assignments)
+                {
+                    var icon = assignment.Role switch { "Employee"=>"user", "Approver"=>"clipboard-check", _=>"chart-pie" };
+                    <a class="role" href="/workspace/@assignment.Role/@assignment.DepartmentId" data-enhance-nav="false">
+                        <i class="fa-solid fa-@icon"></i>
+                        <span>@T(assignment.Role=="Finance"?"Finance Officer":assignment.Role)
+                            <em>@assignment.Department</em>
+                        </span>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </a>
+                }
+                @if (assignments.Count == 0 && !isAdministrator)
+                {
+                    <p class="error">@T("No active application role has been assigned to your account.")</p>
+                }
+                @if (isAdministrator)
+                {
+                    <a class="role" href="/admin/users"><i class="fa-solid fa-user-gear"></i><span>@T("Manage users")</span></a>
+                }
+                <a class="sign-out-link" href="/Account/Logout">@T("Sign out")</a>
+            }
         </div>
     </main>
 </div>
+
+@code {
+    private IReadOnlyList<Viewer> assignments = [];
+    private bool authenticated;
+    private bool isAdministrator;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        authenticated = state.User.Identity?.IsAuthenticated == true;
+        if (!authenticated)
+            return;
+
+        assignments = await UserAccess.GetAssignmentsAsync(state.User);
+        isAdministrator = state.User.IsInRole("Administrator");
+    }
+}

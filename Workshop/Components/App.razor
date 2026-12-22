@@ -8,14 +8,28 @@
         <title>MinistryLab Workshop · Day 4</title>
         <link rel="stylesheet" href="icons.css"/>
         <link rel="stylesheet" href="lab.css"/>
+        <link rel="stylesheet" href="auth.css"/>
         <link rel="icon" href="mark.svg"/>
         <link rel="stylesheet" href="MinistryLab.Day4.styles.css"/>
         <HeadOutlet/>
     </head>
     <body>
-        @* The router selects the page whose route matches the URL. The language value is available to its descendants. *@
+        @* The router blocks protected pages unless the authenticated user has the required application role. *@
         <CascadingValue Value="IsArabic"><Router AppAssembly="typeof(App).Assembly">
-            <Found Context="route"><RouteView RouteData="route"/></Found>
+            <Found Context="route">
+                <AuthorizeRouteView RouteData="route">
+                    <NotAuthorized Context="authState">
+                        @if (authState.User.Identity?.IsAuthenticated == true)
+                        {
+                            <p class="auth-message">Access denied. <a href="/">Return to your workspaces</a></p>
+                        }
+                        else
+                        {
+                            <p class="auth-message">Please <a href="/Account/Login">sign in</a> to continue.</p>
+                        }
+                    </NotAuthorized>
+                </AuthorizeRouteView>
+            </Found>
         </Router></CascadingValue>
         <div id="blazor-error-ui" role="alert">@(IsArabic?"انقطع الاتصال":"Connection interrupted.") <a href="/">@(IsArabic?"إعادة تحميل":"Reload workspace")</a>
         </div>

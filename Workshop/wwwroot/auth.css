@@ -1,0 +1,102 @@
+.account-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+}
+.account-card {
+  width: min(100%, 440px);
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 16px 48px #410f2312;
+}
+.account-card h1 {
+  margin-top: 24px;
+}
+.account-card p {
+  margin: 8px 0 22px;
+}
+.account-card form > label:not(.remember) {
+  margin-bottom: 4px;
+}
+.account-card .remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+.account-card .remember input {
+  width: auto;
+  margin: 0;
+}
+.account-card form > button,
+.sign-in-link {
+  width: 100%;
+  margin-top: 12px;
+}
+.account-brand {
+  color: var(--maroon);
+  font-weight: 700;
+}
+.field-error {
+  display: block;
+  color: #ac2840;
+  margin-top: 4px;
+}
+.auth-message {
+  max-width: 720px;
+  margin: 80px auto;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.auth-message a,
+.sign-out-link {
+  color: var(--maroon);
+}
+.account-card .secondary {
+  width: 100%;
+  margin-top: 8px;
+}
+.user-admin {
+  max-width: 1120px;
+  margin: 40px auto;
+  padding: 24px;
+}
+.user-admin .card {
+  margin: 20px 0;
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.user-admin .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.user-admin table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.user-admin th,
+.user-admin td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 620px) {
+  .account-card {
+    padding: 24px;
+  }
+  .user-admin .pair {
+    grid-template-columns: 1fr;
+  }
+  .user-admin table {
+    font-size: 12px;
+  }
+}

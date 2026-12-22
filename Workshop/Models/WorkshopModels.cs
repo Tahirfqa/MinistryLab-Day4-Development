@@ -2,8 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MinistryLab.Models;
 
-/// <summary>A fictional participant selected for the current workspace. Anyone can choose a role.</summary>
-public record Viewer(string Name, int DepartmentId, string Department, string Role);
+/// <summary>The authenticated user's active role and department assignment.</summary>
+public record Viewer(string Name, int DepartmentId, string Department, string Role, string IdentitySubject = "");
 
 /// <summary>Each budget ID identifies one department and fiscal year. Monetary values use decimal QAR.</summary>
 public record Budget(int Id, int DepartmentId, string Department, int Year, decimal Allocation);

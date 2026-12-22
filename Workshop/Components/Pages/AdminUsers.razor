@@ -1,0 +1,162 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = "Administrator")]
+@rendermode InteractiveServer
+@inject UserProvisioningService UserProvisioning
+@inject IDbContextFactory<BudgetDbContext> ContextFactory
+
+<PageTitle>Manage users · MinistryLab</PageTitle>
+<div class="user-admin">
+    <a href="/">← Back to workspaces</a>
+    <h1>Manage users</h1>
+    <p>Create real sign-in accounts and grant an application role with its departmental scope.</p>
+
+    <section class="card">
+        <h2>Create a user</h2>
+        <EditForm Model="input" OnValidSubmit="CreateUserAsync">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="pair">
+                <label>Full name<InputText @bind-Value="input.DisplayName" autocomplete="name" /></label>
+                <label>Email address<InputText @bind-Value="input.Email" autocomplete="email" /></label>
+            </div>
+            <div class="pair">
+                <label>Initial password<InputText @bind-Value="input.Password" type="password" autocomplete="new-password" /></label>
+                <label>Role
+                    <InputSelect @bind-Value="input.Role">
+                        <option value="Employee">Employee</option>
+                        <option value="Approver">Approver</option>
+                        <option value="Finance">Finance Officer</option>
+                    </InputSelect>
+                </label>
+            </div>
+            <label>Department
+                <InputSelect @bind-Value="input.DepartmentId">
+                    <option value="0">Select a department / Finance: all departments</option>
+                    @foreach (var department in departments)
+                    {
+                        <option value="@department.DepartmentId">@department.Name</option>
+                    }
+                </InputSelect>
+            </label>
+            <p>Finance Officers have cross-department financial access. Employee and Approver accounts are limited to the selected department. New passwords must be at least 12 characters and include uppercase, lowercase, a number, and a symbol.</p>
+            @if (errors.Count > 0)
+            {
+                <div class="error" role="alert">
+                    @foreach (var error in errors)
+                    {
+                        <p>@error</p>
+                    }
+                </div>
+            }
+            @if (created)
+            {
+                <p class="success" role="status">The account and departmental assignment were created.</p>
+            }
+            <button class="primary" type="submit" disabled="@saving">@(saving ? "Creating…" : "Create user")</button>
+        </EditForm>
+    </section>
+
+    <section class="card">
+        <h2>Application users</h2>
+        @if (users.Count == 0)
+        {
+            <p>No provisioned departmental accounts are available.</p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th></tr></thead>
+                    <tbody>
+                        @foreach (var user in users)
+                        {
+                            <tr>
+                                <td>@user.DisplayName</td>
+                                <td>@user.Email</td>
+                                <td>@(user.Role == "Finance" ? "Finance Officer" : user.Role)</td>
+                                <td>@user.Department</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+@code {
+    private readonly NewUserInput input = new();
+    private IReadOnlyList<DepartmentEntity> departments = [];
+    private List<ManagedUser> users = [];
+    private List<string> errors = [];
+    private bool saving;
+    private bool created;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync();
+        departments = await db.Departments.AsNoTracking()
+            .Where(department => department.IsActive)
+            .OrderBy(department => department.Name)
+            .ToListAsync();
+        users = (await UserProvisioning.ListAsync()).ToList();
+    }
+
+    private async Task CreateUserAsync()
+    {
+        if (saving)
+            return;
+
+        saving = true;
+        created = false;
+        errors.Clear();
+        try
+        {
+            var result = await UserProvisioning.CreateAsync(
+                input.DisplayName,
+                input.Email,
+                input.Password,
+                input.Role,
+                input.DepartmentId > 0 ? input.DepartmentId : null);
+            if (!result.Succeeded)
+            {
+                errors.AddRange(result.Errors);
+                return;
+            }
+
+            input.Clear();
+            users = (await UserProvisioning.ListAsync()).ToList();
+            created = true;
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private sealed class NewUserInput
+    {
+        [Required, StringLength(150, MinimumLength = 2)]
+        public string DisplayName { get; set; } = "";
+
+        [Required, EmailAddress, StringLength(256)]
+        public string Email { get; set; } = "";
+
+        [Required, StringLength(128, MinimumLength = 12), DataType(DataType.Password)]
+        public string Password { get; set; } = "";
+
+        [Required]
+        public string Role { get; set; } = "Employee";
+
+        public int DepartmentId { get; set; }
+
+        public void Clear()
+        {
+            DisplayName = "";
+            Email = "";
+            Password = "";
+            Role = "Employee";
+            DepartmentId = 0;
+        }
+    }
+}

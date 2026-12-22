@@ -241,8 +241,8 @@ public sealed class EfCoreLedger(
         var actor = await db.Users
             .Include(user => user.RoleAssignments)
                 .ThenInclude(assignment => assignment.Role)
-            .SingleOrDefaultAsync(user => user.DisplayName == viewer.Name && user.IsActive);
-        if (actor is null || !actor.RoleAssignments.Any(assignment =>
+            .SingleOrDefaultAsync(user => user.IdentitySubject == viewer.IdentitySubject && user.IsActive);
+        if (string.IsNullOrEmpty(viewer.IdentitySubject) || actor is null || !actor.RoleAssignments.Any(assignment =>
                 assignment.Role.Name == viewer.Role &&
                 (assignment.DepartmentId == viewer.DepartmentId ||
                  viewer.Role == "Finance" && assignment.DepartmentId is null)))

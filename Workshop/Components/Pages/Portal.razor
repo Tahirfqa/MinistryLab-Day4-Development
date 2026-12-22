@@ -1,7 +1,8 @@
 @* The workspace markup lives here. Portal.razor.cs contains its event handlers and view state. *@
 @inherits Localized
 
-@page "/workspace/{Role}"
+@page "/workspace/{Role}/{DepartmentId:int}"
+@attribute [Authorize(Roles = "Employee,Approver,Finance")]
 @inject NavigationManager Navigation
 @* Start with a live circuit because initialization reads the browser language through JavaScript. *@
 @rendermode @(new InteractiveServerRenderMode(prerender:false))
@@ -22,8 +23,8 @@
                     <button class="@(tab==link.Name?"active":"")" @onclick="()=>Go(link.Name)"><i class="fa-solid fa-@link.Icon"></i>@T(link.Name)</button>
                 }
                 <div class="foot">
-                    <div class="training"><i class="fa-solid fa-flask"></i> @T("Simulated role · Training only")</div>
-                    <a class="switch" href="/" data-enhance-nav="false"><i class="fa-solid fa-users"></i> @T("Switch role")</a>
+                    <a class="switch" href="/" data-enhance-nav="false"><i class="fa-solid fa-users"></i> @T("My workspaces")</a>
+                    <a class="switch" href="/Account/Logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> @T("Sign out")</a>
                 </div>
             </aside>
             @if (open){
