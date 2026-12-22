@@ -7,10 +7,16 @@ public static class IdentityBootstrap
 {
     private static readonly string[] ApplicationRoles = ["Administrator", "Employee", "Approver", "Finance"];
 
-    public static async Task InitializeAsync(IServiceProvider services, IConfiguration configuration)
+    public static async Task InitializeAsync(
+        IServiceProvider services,
+        IConfiguration configuration,
+        bool isDevelopment)
     {
-        var db = services.GetRequiredService<ApplicationIdentityDbContext>();
-        await db.Database.MigrateAsync();
+        if (isDevelopment)
+        {
+            var db = services.GetRequiredService<ApplicationIdentityDbContext>();
+            await db.Database.MigrateAsync();
+        }
 
         var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var roleName in ApplicationRoles)
@@ -23,10 +29,13 @@ public static class IdentityBootstrap
                 throw new InvalidOperationException($"Unable to configure the {roleName} application role.");
         }
 
+        if (!isDevelopment)
+            return;
+
         var username = configuration["Admin:username"]?.Trim();
         var password = configuration["Admin:password"];
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
-            throw new InvalidOperationException("Configure Admin:username and Admin:password with .NET user-secrets before starting the application.");
+            throw new InvalidOperationException("Configure Admin:username and Admin:password with .NET user-secrets before starting the Development application.");
 
         var userManager = services.GetRequiredService<UserManager<IdentityUser>>();
         var administrator = await userManager.FindByNameAsync(username);

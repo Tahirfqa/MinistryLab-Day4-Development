@@ -10,11 +10,21 @@ builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddRazorPages();
 var connectionString = builder.Configuration.GetConnectionString("MinistryLabBudget")
-    ?? throw new InvalidOperationException("Connection string 'MinistryLabBudget' is required.");
-// Fail before opening a connection if a machine-wide override targets another environment.
+    ?? throw new InvalidOperationException("Connection string 'MinistryLabBudget' is required. Configure ConnectionStrings__MinistryLabBudget for this environment.");
 var sql = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connectionString);
-if (sql.InitialCatalog != "MinistryLab_Day4_DB" || sql.DataSource != "localhost" || !sql.IntegratedSecurity)
-    throw new InvalidOperationException("Day 4 requires its dedicated local database and Windows authentication.");
+if (builder.Environment.IsDevelopment())
+{
+    // Fail before opening a connection if a local override targets another environment.
+    if (sql.InitialCatalog != "MinistryLab_Day4_DB" || sql.DataSource != "localhost" || !sql.IntegratedSecurity)
+        throw new InvalidOperationException("Development requires its dedicated local database and Windows authentication.");
+}
+else
+{
+    if (sql.Authentication != Microsoft.Data.SqlClient.SqlAuthenticationMethod.ActiveDirectoryManagedIdentity)
+        throw new InvalidOperationException("Non-development environments require SQL Server Active Directory Managed Identity authentication.");
+    if (!sql.Encrypt || sql.TrustServerCertificate)
+        throw new InvalidOperationException("Non-development SQL connections must use encryption and validate the server certificate.");
+}
 
 // Keep Identity's tables in the same database but in a separate context so existing financial tables are untouched.
 builder.Services.AddDbContextFactory<BudgetDbContext>(options => options.UseSqlServer(connectionString));
@@ -39,7 +49,10 @@ builder.Services.AddScoped<UserProvisioningService>();
 
 var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
-    await IdentityBootstrap.InitializeAsync(scope.ServiceProvider, app.Configuration);
+    await IdentityBootstrap.InitializeAsync(
+        scope.ServiceProvider,
+        app.Configuration,
+        builder.Environment.IsDevelopment());
 
 app.UseAuthentication();
 app.UseAuthorization();
