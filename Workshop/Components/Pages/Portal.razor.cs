@@ -1,0 +1,151 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.JSInterop;
+using MinistryLab.Data;
+using MinistryLab.Models;
+using System.ComponentModel.DataAnnotations;
+
+namespace MinistryLab.Components.Pages;
+
+/// <summary>The other half of Portal.razor. This class coordinates navigation, form state and ledger calls for one interactive session.</summary>
+public partial class Portal : IDisposable
+{
+    // Keep the current screen and form values while updating both translated labels and document direction.
+    async Task SwitchLanguage()
+    {
+        Arabic = !Arabic;
+        await JS.InvokeVoidAsync("setArabic", Arabic, false);
+    }
+    // The first render shows a loading message until the ledger returns a workspace.
+    Workspace? data;
+    // Blazor supplies this value from the role segment of the workspace URL.
+    [Parameter] public string Role { get; set; } = "";
+    [Inject] ILogger<Portal> Logger { get; set; } = null!;
+    Viewer participant = null!;
+    Viewer User => data!.User;
+    bool Employee => User.Role == "Employee";
+    bool Approver => User.Role == "Approver";
+    bool Finance => User.Role == "Finance";
+    bool open, busy, show;
+    int year, department, id;
+    string tab = "Dashboard", previous = "Dashboard", message = "", error = "", comment = "", confirm = "";
+    ElementReference dialog;
+    Draft draft = new();
+    string Heading => tab != "Dashboard" ? tab : Employee ? (Arabic ? "مرحبًا، " : "Welcome, ") + User.Name.Split(' ')[0] : Approver ? "Approval dashboard" : "Financial dashboard";
+    // The sidebar enumerates these links. Each tuple pairs a navigation label with an icon name.
+    IEnumerable<(string Name, string Icon)> Links
+    {
+        get
+        {
+            yield return ("Dashboard", "table-cells-large");
+            yield return (Approver ? "Approvals" : "Requests", "file-lines");
+            if (Employee) yield return ("New request", "square-plus");
+            if (Finance)
+            {
+                yield return ("Expenditures", "receipt");
+                yield return ("Budget transfers", "right-left");
+                yield return ("Reports", "chart-column");
+            }
+        }
+    }
+    // Apply the header filters once here. The ticket and payment lists below follow the same budget IDs.
+    List<Line> Lines => data!.Lines.Where(b => b.Year == year && (department == 0 || b.DepartmentId == department)).ToList();
+    Line BudgetFor(int key) => data!.Lines.Single(b => b.Id == key);
+    Balance Funds => Balance.Sum(Lines.Select(b => b.Funds));
+    List<Ticket> Tickets => data!.Tickets.Where(t => Lines.Any(b => b.Id == t.BudgetId)).ToList();
+    List<Payment> Payments => data!.Payments.Where(t => Lines.Any(b => b.Id == t.BudgetId)).ToList();
+    Ticket? Selected => data!.Tickets.Find(t => t.Id == id);
+    // Restore the browser language and resolve the simulated participant before loading the first dashboard.
+    protected override async Task OnInitializedAsync()
+    {
+        Arabic = await JS.InvokeAsync<bool>("isArabic");
+        if (SampleData.ForRole(Role) is not { } viewer)
+        {
+            Navigation.NavigateTo("/", forceLoad: true);
+            return;
+        }
+        participant = viewer;
+        Ledger.AllocationsChanged += OnAllocationsChanged;
+        await Refresh();
+        year = data!.Lines.First().Year;
+    }
+    private void OnAllocationsChanged() => _ = InvokeAsync(async () =>
+    {
+        data = await Ledger.Read(participant);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Ledger.AllocationsChanged -= OnAllocationsChanged;
+
+    // Read a fresh snapshot, including actions completed in other tabs.
+    async Task Refresh()
+    {
+        data = await Ledger.Read(participant);
+        message = error = "";
+    }
+    // Change the active view in the current component and clear inputs that belong to the previous action.
+    async Task Go(string name)
+    {
+        open = false;
+        tab = name;
+        comment = "";
+        if (name == "New request") draft = new();
+        await Refresh();
+        await JS.InvokeVoidAsync("scrollTo", 0, 0);
+    }
+    // Remember the originating view so Back can return to the same workspace section.
+    async Task Details(int key) { previous = tab; id = key; await Go("Details"); }
+    Task Back() => Go(previous);
+    void ReviewPayment(int key)
+    {
+        if (!Finance || busy) return;
+        id = key;
+        message = "";
+        Confirm("Payment");
+    }
+    // Stage the action for review. The ledger is called only when the user accepts the dialog.
+    void Confirm(string action)
+    {
+        error = "";
+        if (action == "Reject" && string.IsNullOrWhiteSpace(comment)) { error = "Enter a reason for rejection."; return; }
+        confirm = action; show = true;
+    }
+    // The dialog element is available to JavaScript only after Blazor renders it.
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (show) { show = false; await JS.InvokeVoidAsync("showReview", dialog); }
+    }
+    // Dispatch the confirmed action and reload the workspace before showing its result.
+    async Task Commit()
+    {
+        // Ignore repeated clicks while this component is waiting for the current operation.
+        if (busy) return;
+        busy = true;
+        try
+        {
+            if (confirm == "Submit")
+            {
+                id = await Ledger.Submit(participant, Lines.Single().Id, draft);
+                previous = "Requests";
+                tab = "Details";
+                draft = new();
+            }
+            else if (confirm == "Payment")
+            {
+                await Ledger.Pay(participant, id);
+            }
+            else await Ledger.Decide(participant, id, confirm == "Approve" ? Stage.Approved : Stage.Rejected, comment);
+            await Refresh();
+            message = confirm == "Payment" ? "Payment recorded." : (confirm == "Submit" ? "Submitted for approval." : Selected!.Status.ToString());
+            comment = "";
+        }
+        catch (ValidationException e) { await Refresh(); error = e.Message; }
+        catch (UnauthorizedAccessException) { error = "You do not have permission for this action."; }
+        catch (DbUpdateException e)
+        {
+            Logger.LogError(e, "Database write failed while processing confirmed action {Action} for request {RequestId}.", confirm, id);
+            error = "The database could not complete this action. Refresh to check whether it was saved before retrying.";
+        }
+        finally { busy = false; confirm = ""; }
+    }
+}

@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="760" viewBox="0 0 1280 760" role="img" aria-labelledby="title desc">
+  <title id="title">Budget and Expenditure — Conceptual Data Map</title>
+  <desc id="desc">A simple overview showing how people and departments use budgets to manage requests, payments, and transfers.</desc>
+  <defs>
+	<style>
+	  text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#263244}
+	  .title{font-size:29px;font-weight:700;fill:#fff}
+	  .subtitle{font-size:15px;fill:#f4dce4}
+	  .box{fill:#fff;stroke:#dedfe5;stroke-width:1.5;filter:url(#shadow)}
+	  .head{fill:#8a1538}
+	  .label{font-size:18px;font-weight:700;fill:#fff}
+	  .detail{font-size:14px;fill:#4d5869}
+	  .link{fill:none;stroke:#937b83;stroke-width:2.5}
+	  .linklabel{font-size:13px;font-weight:600;fill:#6c4a57;paint-order:stroke;stroke:#f5f6f8;stroke-width:5px;stroke-linejoin:round}
+	  .note{font-size:13px;fill:#697486}
+	</style>
+	<filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#1d2635" flood-opacity=".10"/></filter>
+	<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#937b83"/></marker>
+  </defs>
+
+  <rect width="1280" height="760" fill="#f5f6f8"/>
+  <rect width="1280" height="112" fill="#511328"/>
+  <rect y="108" width="1280" height="4" fill="#c19a57"/>
+  <text class="title" x="48" y="52">Budget &amp; Expenditure</text>
+  <text class="subtitle" x="50" y="81">A simple view of the information the app keeps</text>
+
+  <!-- Relationship lines -->
+  <path class="link" d="M330 238 H440" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="355" y="226">works within</text>
+  <path class="link" d="M550 277 V354" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="561" y="320">has budgets</text>
+  <path class="link" d="M770 391 H870" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="792" y="378">funds</text>
+  <path class="link" d="M770 430 C825 430 822 566 870 566" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="781" y="509">pays for</text>
+  <path class="link" d="M980 463 V512" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="991" y="494">may result in</text>
+  <path class="link" d="M660 463 V584 H440" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="500" y="573">keeps a history</text>
+  <path class="link" d="M550 463 V584 H660" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="562" y="533">can be reassigned</text>
+  <path class="link" d="M220 288 V354" marker-end="url(#arrow)"/>
+  <text class="linklabel" x="231" y="328">has roles</text>
+
+  <!-- Main concepts -->
+  <g>
+	<rect class="box" x="110" y="180" width="220" height="108" rx="13"/>
+	<path class="head" d="M123 180H317Q330 180 330 193V222H110V193Q110 180 123 180Z"/>
+	<text class="label" x="132" y="210">People</text>
+	<text class="detail" x="132" y="251">Employees · approvers · finance</text>
+	<text class="detail" x="132" y="272">Each person has appropriate access</text>
+  </g>
+  <g>
+	<rect class="box" x="440" y="180" width="220" height="97" rx="13"/>
+	<path class="head" d="M453 180H647Q660 180 660 193V222H440V193Q440 180 453 180Z"/>
+	<text class="label" x="462" y="210">Departments</text>
+	<text class="detail" x="462" y="253">Organize people and budgets</text>
+  </g>
+  <g>
+	<rect class="box" x="110" y="354" width="220" height="97" rx="13"/>
+	<path class="head" d="M123 354H317Q330 354 330 367V396H110V367Q110 354 123 354Z"/>
+	<text class="label" x="132" y="384">Roles</text>
+	<text class="detail" x="132" y="427">Employee · Approver · Finance</text>
+  </g>
+  <g>
+	<rect class="box" x="440" y="354" width="330" height="109" rx="13"/>
+	<path class="head" d="M453 354H757Q770 354 770 367V396H440V367Q440 354 453 354Z"/>
+	<text class="label" x="462" y="384">Budgets</text>
+	<text class="detail" x="462" y="427">A department’s allocation for each year</text>
+	<text class="detail" x="462" y="449">Spending and remaining funds are tracked</text>
+  </g>
+  <g>
+	<rect class="box" x="870" y="354" width="260" height="109" rx="13"/>
+	<path class="head" d="M883 354H1117Q1130 354 1130 367V396H870V367Q870 354 883 354Z"/>
+	<text class="label" x="892" y="384">Requests</text>
+	<text class="detail" x="892" y="427">People request funds</text>
+	<text class="detail" x="892" y="449">Approvals and decisions are recorded</text>
+  </g>
+  <g>
+	<rect class="box" x="870" y="512" width="260" height="108" rx="13"/>
+	<path class="head" d="M883 512H1117Q1130 512 1130 525V554H870V525Q870 512 883 512Z"/>
+	<text class="label" x="892" y="542">Payments</text>
+	<text class="detail" x="892" y="585">Record actual expenses</text>
+	<text class="detail" x="892" y="607">May be linked to an approved request</text>
+  </g>
+  <g>
+	<rect class="box" x="330" y="584" width="220" height="92" rx="13"/>
+	<path class="head" d="M343 584H537Q550 584 550 597V626H330V597Q330 584 343 584Z"/>
+	<text class="label" x="352" y="614">Request history</text>
+	<text class="detail" x="352" y="657">Who acted and when</text>
+  </g>
+  <g>
+	<rect class="box" x="550" y="584" width="220" height="92" rx="13"/>
+	<path class="head" d="M563 584H757Q770 584 770 597V626H550V597Q550 584 563 584Z"/>
+	<text class="label" x="572" y="614">Budget transfers</text>
+	<text class="detail" x="572" y="657">Move funds between departments</text>
+  </g>
+
+  <text class="note" x="48" y="726">In short: departments receive budgets; people submit requests; decisions, payments, and transfers are tracked.</text>
+</svg>

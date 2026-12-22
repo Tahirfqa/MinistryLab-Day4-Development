@@ -1,0 +1,202 @@
+@inherits Localized
+@inject ILedger Ledger
+@inject IJSRuntime JS
+@using System.Globalization
+
+@if (completed is not null)
+{
+    <div role="status" class="success">
+        <b>@completed.Reference</b> · @T("Transfer recorded.") @Money(completed.Order.Amount) @T("QAR")
+    </div>
+}
+@if (error.Length > 0)
+{
+    <div role="alert" class="error">@T(error)</div>
+}
+<div class="transfer-grid">
+    <section class="card pad">
+        <div class="row">
+            <h2>@T("New transfer")</h2>
+            <small>@T("FY") @Year</small>
+        </div>
+        <form @onsubmit="Review" @onsubmit:preventDefault novalidate>
+            <div class="departments">
+                <label>@T("Source department")
+                    <select @bind="sourceId" required>
+                        <option value="0">@T("Select department")</option>
+                        @foreach (var budget in Budgets)
+                        {
+                            <option value="@budget.Id">@T(budget.Department)</option>
+                        }
+                    </select>
+                </label>
+                <label>@T("Destination department")
+                    <select @bind="destinationId" required>
+                        <option value="0">@T("Select department")</option>
+                        @foreach (var budget in Budgets)
+                        {
+                            <option value="@budget.Id">@T(budget.Department)</option>
+                        }
+                    </select>
+                </label>
+            </div>
+            <label>@T("Amount (QAR)")
+                <input type="number" min="0.01" step="0.01" required inputmode="decimal" placeholder="0.00"
+                       value="@amountText" @oninput="e => amountText = e.Value?.ToString() ?? string.Empty"/>
+            </label>
+            <label>@T("Reason for transfer")
+                <textarea required maxlength="600" rows="3" @bind="reason" @bind:event="oninput"
+                          placeholder="@T("Explain why the allocation is moving.")"></textarea>
+            </label>
+            <button type="submit" disabled="@busy" class="primary">
+                <i class="fa-solid fa-right-left"></i> @T("Review transfer")
+            </button>
+        </form>
+    </section>
+    <section class="card pad preview">
+        <h2>@T("Available balances") · @T("QAR")</h2>
+        @foreach (var side in new[] { (Label: "Source department", Budget: Source, Sign: -1),
+                                      (Label: "Destination department", Budget: Destination, Sign: 1) })
+        {
+            <hr/>
+            <small>@T(side.Label)</small>
+            @if (side.Budget is {} b)
+            {
+                <h3>@T(b.Department)</h3>
+                <div class="row">@T("Current balance") <b>@Money(b.Funds.Available)</b></div>
+                <div class="row after">@T("After transfer")
+                    <b>@(CanPreview ? Money(b.Funds.Available + side.Sign * Amount) : "—")</b>
+                </div>
+            }
+            else
+            {
+                <p>@T("Select department")</p>
+            }
+        }
+    </section>
+</div>
+
+<section class="card table transfer-history">
+    <div class="row top"><h2>@T("Transfer history")</h2><span class="count">@History.Count</span></div>
+    @if (History.Count == 0)
+    {
+        <div class="empty">@T("No transfers recorded for this fiscal year.")</div>
+    }
+    else
+    {
+        <div class="scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>@T("Transfer")</th>
+                        <th>@T("Departments")</th>
+                        <th>@T("Reason for transfer")</th>
+                        <th class="amount">@T("Amount (QAR)")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var transfer in History)
+                    {
+                        <tr>
+                            <td>
+                                <b>@transfer.Reference</b>
+                                <em>@transfer.Officer</em>
+                                <em>@Time(transfer.At) @T("AST")</em>
+                            </td>
+                            <td class="route">
+                                @T("From") · @T(Find(transfer.Order.SourceId)!.Department)
+                                <em>@T("To") · @T(Find(transfer.Order.DestinationId)!.Department)</em>
+                            </td>
+                            <td class="reason" data-label="@T("Reason for transfer")"><bdi>@transfer.Order.Reason</bdi></td>
+                            <td class="amount"><b>@Money(transfer.Order.Amount) @T("QAR")</b></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (review is {} order)
+{
+    <dialog @ref="dialog" @oncancel="Cancel" aria-labelledby="transfer-title">
+        <h2 id="transfer-title">@T("Review transfer") · @T("FY") @order.Year</h2>
+        <h3>@Money(order.Amount) @T("QAR")</h3>
+        <div class="row">@T("From") <b>@T(Find(order.SourceId)!.Department)</b></div>
+        <div class="row">@T("To") <b>@T(Find(order.DestinationId)!.Department)</b></div>
+        <hr/>
+        <b>@T("Reason for transfer")</b>
+        <p dir="auto">@order.Reason</p>
+        <div class="actions">
+            <button class="primary" disabled="@busy" @onclick="Commit">@T("Confirm transfer")</button>
+            <button disabled="@busy" @onclick="Cancel">@T("Cancel")</button>
+        </div>
+    </dialog>
+}
+
+@code {
+    [Parameter, EditorRequired] public Workspace Data { get; set; } = null!;
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter] public EventCallback Reload { get; set; }
+
+    int sourceId, destinationId;
+    string amountText = "", reason = "", error = "";
+    TransferOrder? review;
+    BudgetTransfer? completed;
+    ElementReference dialog;
+    bool showDialog, busy;
+
+    IEnumerable<Line> Budgets => Data.Lines.Where(b => b.Year == Year);
+    List<BudgetTransfer> History => Data.Transfers.Where(t => t.Order.Year == Year).ToList();
+    Line? Find(int id) => Budgets.FirstOrDefault(b => b.Id == id);
+    Line? Source => Find(sourceId);
+    Line? Destination => Find(destinationId);
+    decimal Amount => decimal.TryParse(amountText, NumberStyles.AllowDecimalPoint,
+        CultureInfo.InvariantCulture, out var value) ? value : 0;
+    bool CanPreview => Source is {} source && Destination is {} destination &&
+        source.DepartmentId != destination.DepartmentId && Amount > 0 &&
+        decimal.Round(Amount, 2) == Amount && Amount <= source.Funds.Available;
+
+    void Review()
+    {
+        if (busy || review != null) return;
+        completed = null;
+        error = "";
+        var order = new TransferOrder(Year, sourceId, destinationId, Amount, reason.Trim());
+        try
+        {
+            FinancialRules.ValidateTransfer(order, Source, Destination);
+            review = order;
+            showDialog = true;
+        }
+        catch (ValidationException e) { error = e.Message; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!showDialog) return;
+        showDialog = false;
+        await JS.InvokeVoidAsync("showReview", dialog);
+    }
+
+    void Cancel() => review = null;
+
+    async Task Commit()
+    {
+        if (busy || review is not {} order) return;
+        busy = true;
+        try
+        {
+            completed = await Ledger.Transfer(Data.User, order);
+            amountText = reason = "";
+        }
+        catch (ValidationException e) { error = e.Message; }
+        catch (UnauthorizedAccessException) { error = "You do not have permission for this action."; }
+        finally
+        {
+            review = null;
+            busy = false;
+        }
+        await Reload.InvokeAsync();
+    }
+}
